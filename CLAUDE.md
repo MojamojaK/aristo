@@ -52,6 +52,8 @@ The prebuild chain runs automatically before `dev` and `build`:
 
 Image metadata (EXIF/GPS) must never be published. `check-image-metadata.mjs` runs first in `prebuild`/`predev` and again on `dist` in `postbuild`, and fails the build if any image or video carries location data. `add-entry` and `optimize-images.mjs` re-encode photos through `scripts/lib/imageMetadata.mjs`, which drops all metadata, applies the orientation to the pixels and keeps the colour profile. HEIC input must be converted to JPEG first.
 
+Production builds add a Content-Security-Policy `<meta>` (inline scripts allowed by hash only) through the plugin in `vite.config.ts`; `public/404.html` carries its own hash-based policy, so editing its inline script means updating the hash (a test fails otherwise). `validate-data.mjs` also checks that `greenhousePages.json` HTML (rendered with `dangerouslySetInnerHTML`) uses only allowed tags and safe URLs.
+
 ## Testing
 
 Tests are co-located with source files (`*.test.tsx`). Coverage thresholds: 80% statements, 75% branches, 80% functions, 80% lines.
