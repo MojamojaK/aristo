@@ -31,6 +31,14 @@ function collectImages(dir) {
   return results;
 }
 
+// Re-encoding drops EXIF/XMP/IPTC (including GPS location). Orientation is
+// applied to the pixels first and the colour profile is kept.
+function hasMetadata(metadata) {
+  return Boolean(
+    metadata.exif || metadata.xmp || metadata.iptc || metadata.tifftagPhotoshop,
+  );
+}
+
 const images = collectImages(imagesDir);
 console.log(`Found ${images.length} images in assets/images/`);
 
@@ -46,13 +54,15 @@ for (const imagePath of images) {
     const image = sharp(imagePath);
     const metadata = await image.metadata();
 
-    // Skip small images
-    if (sizeBefore < 50 * 1024) {
+    const carriesMetadata = hasMetadata(metadata);
+
+    // Skip small images, unless they carry metadata that must be stripped
+    if (sizeBefore < 50 * 1024 && !carriesMetadata) {
       skipped++;
       continue;
     }
 
-    let pipeline = sharp(imagePath);
+    let pipeline = sharp(imagePath).rotate().keepIccProfile();
 
     // Resize if wider than MAX_WIDTH
     if (metadata.width && metadata.width > MAX_WIDTH) {
@@ -68,12 +78,13 @@ for (const imagePath of images) {
 
     const buffer = await pipeline.toBuffer();
 
-    // Only overwrite if we actually saved space
-    if (buffer.length < sizeBefore) {
+    // Only overwrite if we saved space or must remove metadata
+    if (buffer.length < sizeBefore || carriesMetadata) {
       const { writeFileSync } = await import('fs');
       writeFileSync(imagePath, buffer);
       const saved = ((1 - buffer.length / sizeBefore) * 100).toFixed(1);
-      console.log(`  Optimized ${rel}: ${sizeBefore} -> ${buffer.length} (${saved}% saved)`);
+      const note = carriesMetadata ? ', metadata stripped' : '';
+      console.log(`  Optimized ${rel}: ${sizeBefore} -> ${buffer.length} (${saved}% saved${note})`);
       optimized++;
     } else {
       skipped++;
