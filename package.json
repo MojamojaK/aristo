@@ -4,10 +4,11 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "prebuild": "node scripts/link-assets.mjs && node scripts/generate-image-manifest.mjs && node scripts/generate-sitemap.mjs",
-    "predev": "node scripts/link-assets.mjs && node scripts/generate-image-manifest.mjs && node scripts/generate-sitemap.mjs",
+    "prebuild": "node scripts/check-image-metadata.mjs && node scripts/link-assets.mjs && node scripts/generate-image-manifest.mjs && node scripts/generate-sitemap.mjs",
+    "predev": "node scripts/check-image-metadata.mjs && node scripts/link-assets.mjs && node scripts/generate-image-manifest.mjs && node scripts/generate-sitemap.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "postbuild": "node scripts/check-image-metadata.mjs dist",
     "preview": "vite preview",
     "type-check": "tsc --noEmit",
     "lint": "eslint src/",
@@ -16,8 +17,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "validate": "npm run type-check && npm run lint && npm run test",
-    "add-entry": "node scripts/add-entry.mjs"
+    "validate": "npm run type-check && npm run lint && npm run test && npm run check:images",
+    "add-entry": "node scripts/add-entry.mjs",
+    "check:images": "node scripts/check-image-metadata.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",

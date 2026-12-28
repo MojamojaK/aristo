@@ -22,7 +22,8 @@ npm run format         # Prettier (write)
 npm run format:check   # Prettier (check only)
 npm test               # Run all tests
 npm run test:coverage  # Tests with coverage report
-npm run validate       # type-check + lint + test (all at once)
+npm run validate       # type-check + lint + test + image metadata check
+npm run check:images   # fail if a published image/video carries GPS data
 ```
 
 ## Project Structure
@@ -48,6 +49,8 @@ The prebuild chain runs automatically before `dev` and `build`:
 1. `link-assets.mjs` — symlinks images into `public/`
 2. `generate-image-manifest.mjs` — builds image lookup table
 3. `generate-sitemap.mjs` — generates sitemap.xml
+
+Image metadata (EXIF/GPS) must never be published. `check-image-metadata.mjs` runs first in `prebuild`/`predev` and again on `dist` in `postbuild`, and fails the build if any image or video carries location data. `add-entry` and `optimize-images.mjs` re-encode photos through `scripts/lib/imageMetadata.mjs`, which drops all metadata, applies the orientation to the pixels and keeps the colour profile. HEIC input must be converted to JPEG first.
 
 ## Testing
 
