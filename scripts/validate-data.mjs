@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { findUnsafeHtml } from './lib/htmlAllowlist.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const dataDir = resolve(__dirname, '..', 'src', 'data');
@@ -90,6 +91,22 @@ validate('greenhousePages.json', {
   title: 'string',
   content: 'string',
 });
+
+// GreenhousePage renders this HTML with dangerouslySetInnerHTML: allow only
+// plain content tags and safe URLs.
+try {
+  const pages = JSON.parse(
+    readFileSync(resolve(dataDir, 'greenhousePages.json'), 'utf-8'),
+  );
+  for (const page of pages) {
+    for (const problem of findUnsafeHtml(page.content ?? '')) {
+      console.error(`[FAIL] greenhousePages.json (${page.slug}): ${problem}`);
+      errors++;
+    }
+  }
+} catch {
+  // Parse errors are already reported by validate() above.
+}
 
 if (errors > 0) {
   console.error(`\nValidation failed with ${errors} error(s)`);
