@@ -35,7 +35,6 @@
 import {
   readFileSync,
   writeFileSync,
-  copyFileSync,
   mkdirSync,
   readdirSync,
   existsSync,
@@ -44,6 +43,7 @@ import {
 import { join, extname, basename, resolve } from "node:path";
 import { execSync } from "node:child_process";
 import exifr from "exifr";
+import { stripImageMetadata } from "./lib/imageMetadata.mjs";
 
 const ROOT_DIR = join(import.meta.dirname, "..");
 const LOGS_FILE = join(ROOT_DIR, "src", "data", "cultivationLogs.json");
@@ -343,7 +343,17 @@ async function main() {
       const destName = `${date}-${seqStr}.jpg`;
       const destPath = join(targetDir, destName);
 
-      copyFileSync(img, destPath);
+      // Re-encode instead of copying so EXIF/GPS and other metadata never
+      // reach the published site (the date was already read above).
+      try {
+        writeFileSync(destPath, await stripImageMetadata(img));
+      } catch (err) {
+        console.error(
+          `Error: could not strip metadata from ${basename(img)} (${err.message}). ` +
+            `Convert it to JPEG first (e.g. HEIC: sips -s format jpeg).`,
+        );
+        process.exit(1);
+      }
       console.log(`  ${basename(img)} → ${destName}`);
       nextSeq++;
     }
